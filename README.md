@@ -1,6 +1,6 @@
 # FluxRack — x64 VST3 multi-effects
 
-FluxRack is an original JUCE-based serial multi-effects processor for Windows. It combines seven switchable modules in one stereo plugin: grain pitch, phaser, Runciter-style drive/ring modulation, delay, reverb, flanger, and chorus-style modulation. Each module has its own on/off switch and wet mix. Global controls expose pitch, grain size, modulation rate/depth, delay time/feedback, tone, and output mix.
+FluxRack is an original JUCE-based serial multi-effects processor for Windows. It combines seven switchable modules in one stereo plugin: grain pitch, phaser, Runciter-style drive/ring modulation, delay, reverb, flanger, chorus-style modulation, and a separate stereo ping-pong echo. Each module has its own on/off switch, wet mix, and two effect-specific controls. Global controls provide shared pitch, grain, modulation, time, feedback, and tone adjustment, plus master output mix.
 
 ## Build on Windows
 
@@ -21,5 +21,5 @@ To open the generated solution, use `build/FluxRack.sln`.
 
 - This folder contains the complete source project; no prebuilt binary is included.
 - The sound and UI are original and use generic effect concepts. “Runciter” is used here as an internal module name for a drive plus ring-mod effect.
-- The grain shifter is a lightweight overlapping-grain pitch effect. Delay and reverb are intentionally compact first-pass algorithms, suitable for a creative multi-effect prototype.
+- The grain shifter is a lightweight overlapping-grain pitch effect. Delay, echo, and reverb use compact original algorithms designed for this creative multi-effects processor.
 - Save/load and host automation are supported through JUCE's parameter state.

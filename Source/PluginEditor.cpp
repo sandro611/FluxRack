@@ -1,35 +1,66 @@
 #include "PluginEditor.h"
+
+namespace {
+const juce::StringArray fxNames { "GRAIN PITCH", "PHASER", "RUNCITER", "DELAY", "REVERB", "FLANGER", "MODULATION", "ECHO" };
+const juce::StringArray enableIds { "grainOn", "phaserOn", "runciterOn", "delayOn", "reverbOn", "flangerOn", "modOn", "echoOn" };
+const juce::StringArray wetIds { "wet0", "wet1", "wet2", "wet3", "wet4", "wet5", "wet6", "wet7" };
+const juce::StringArray localIds[8] = {
+    { "wet0", "grainPitch", "grainSize" }, { "wet1", "phaserRate", "phaserDepth" },
+    { "wet2", "drive", "ringAmount" }, { "wet3", "delayTime", "delayFeedback" },
+    { "wet4", "reverbDecay", "reverbDamp" }, { "wet5", "flangerRate", "flangerDepth" },
+    { "wet6", "modRate", "modDepth" }, { "wet7", "echoTime", "echoFeedback" }
+};
+const juce::StringArray localNames[8] = {
+    { "MIX", "PITCH", "SIZE" }, { "MIX", "RATE", "DEPTH" },
+    { "MIX", "DRIVE", "RING" }, { "MIX", "TIME", "FEEDBACK" },
+    { "MIX", "DECAY", "DAMP" }, { "MIX", "RATE", "DEPTH" },
+    { "MIX", "RATE", "DEPTH" }, { "MIX", "TIME", "FEEDBACK" }
+};
+const juce::StringArray globalIds { "pitch", "grain", "rate", "depth", "time", "feedback", "tone" };
+const juce::StringArray globalNames { "PITCH OFFSET", "GRAIN SCALE", "MOD RATE", "MOD DEPTH", "TIME SCALE", "FB SCALE", "TONE" };
+}
+
 FluxRackAudioProcessorEditor::FluxRackAudioProcessorEditor(FluxRackAudioProcessor& p) : AudioProcessorEditor(&p), processor(p)
 {
-    setSize(820, 530);
+    setSize(900, 710);
     title.setText("FLUXRACK", juce::dontSendNotification); title.setFont(juce::Font(juce::FontOptions(28.0f, juce::Font::bold))); title.setColour(juce::Label::textColourId, juce::Colour(0xffe9f2ff)); addAndMakeVisible(title);
     subtitle.setText("CREATIVE MULTI-EFFECTS  /  X64 VST3", juce::dontSendNotification); subtitle.setFont(juce::Font(juce::FontOptions(12.0f))); subtitle.setColour(juce::Label::textColourId, juce::Colour(0xff91a4b9)); addAndMakeVisible(subtitle);
-    const juce::StringArray fx {"GRAIN PITCH", "PHASER", "RUNCITER", "DELAY", "REVERB", "FLANGER", "MODULATION"};
-    for (int i=0;i<7;++i) {
-        names[static_cast<size_t>(i)].setText(fx[i], juce::dontSendNotification); names[static_cast<size_t>(i)].setJustificationType(juce::Justification::centred); names[static_cast<size_t>(i)].setColour(juce::Label::textColourId, juce::Colour(0xffd6e3f0)); addAndMakeVisible(names[static_cast<size_t>(i)]);
+    for (int i=0;i<8;++i) {
+        effectNames[static_cast<size_t>(i)].setText(fxNames[i], juce::dontSendNotification); effectNames[static_cast<size_t>(i)].setJustificationType(juce::Justification::centred); effectNames[static_cast<size_t>(i)].setColour(juce::Label::textColourId, juce::Colour(0xffd6e3f0)); addAndMakeVisible(effectNames[static_cast<size_t>(i)]);
         on[static_cast<size_t>(i)].setButtonText("ON"); addAndMakeVisible(on[static_cast<size_t>(i)]);
-        mix[static_cast<size_t>(i)].setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag); mix[static_cast<size_t>(i)].setTextBoxStyle(juce::Slider::TextBoxBelow, false, 60, 18); mix[static_cast<size_t>(i)].setColour(juce::Slider::rotarySliderFillColourId, juce::Colour(0xff55d6c2)); addAndMakeVisible(mix[static_cast<size_t>(i)]);
-        mixAttach[static_cast<size_t>(i)] = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(processor.parameters, "wet"+juce::String(i), mix[static_cast<size_t>(i)]);
-        const juce::StringArray id {"grainOn","phaserOn","runciterOn","delayOn","reverbOn","flangerOn","modOn"};
-        onAttach[static_cast<size_t>(i)] = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(processor.parameters, id[i], on[static_cast<size_t>(i)]);
+        onAttachments[static_cast<size_t>(i)] = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(processor.parameters, enableIds[i], on[static_cast<size_t>(i)]);
+        for(int j=0;j<3;++j) {
+            auto& label=effectLabels[static_cast<size_t>(i)][static_cast<size_t>(j)]; label.setText(localNames[i][j],juce::dontSendNotification); label.setFont(juce::Font(juce::FontOptions(9.0f))); label.setJustificationType(juce::Justification::centred); label.setColour(juce::Label::textColourId,juce::Colour(0xff91a4b9)); addAndMakeVisible(label);
+            auto& sl=effectSliders[static_cast<size_t>(i)][static_cast<size_t>(j)]; sl.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag); sl.setTextBoxStyle(juce::Slider::TextBoxBelow,false,58,17); sl.setColour(juce::Slider::rotarySliderFillColourId,j==0?juce::Colour(0xff55d6c2):juce::Colour(0xff8ba9ff)); addAndMakeVisible(sl);
+            effectAttachments[static_cast<size_t>(i)][static_cast<size_t>(j)] = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(processor.parameters,localIds[i][j],sl);
+        }
     }
-    master.setSliderStyle(juce::Slider::LinearHorizontal); master.setTextBoxStyle(juce::Slider::TextBoxRight, false, 55, 20); master.setColour(juce::Slider::thumbColourId, juce::Colour(0xff55d6c2)); addAndMakeVisible(master);
-    masterAttach = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(processor.parameters, "masterMix", master);
-    const juce::StringArray extraIds { "pitch", "grain", "rate", "depth", "time", "feedback", "tone" };
-    const juce::StringArray extraNames { "PITCH (SEMITONES)", "GRAIN (MS)", "RATE (HZ)", "DEPTH", "TIME (MS)", "FEEDBACK", "TONE" };
-    for (int i=0;i<7;++i) { auto& sl=extra[static_cast<size_t>(i)]; sl.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag); sl.setTextBoxStyle(juce::Slider::TextBoxBelow, false, 64, 18); sl.setColour(juce::Slider::rotarySliderFillColourId, juce::Colour(0xff8ba9ff)); addAndMakeVisible(sl); auto& lb=extraLabels[static_cast<size_t>(i)]; lb.setText(extraNames[i], juce::dontSendNotification); lb.setFont(juce::Font(juce::FontOptions(9.0f))); lb.setColour(juce::Label::textColourId, juce::Colour(0xff91a4b9)); lb.setJustificationType(juce::Justification::centred); addAndMakeVisible(lb); extraAttach[static_cast<size_t>(i)] = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(processor.parameters, extraIds[i], sl); }
+    for(int i=0;i<7;++i) {
+        auto& label=globalLabels[static_cast<size_t>(i)]; label.setText(globalNames[i],juce::dontSendNotification); label.setFont(juce::Font(juce::FontOptions(9.0f))); label.setJustificationType(juce::Justification::centred); label.setColour(juce::Label::textColourId,juce::Colour(0xff91a4b9)); addAndMakeVisible(label);
+        auto& sl=globals[static_cast<size_t>(i)]; sl.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag); sl.setTextBoxStyle(juce::Slider::TextBoxBelow,false,65,18); sl.setColour(juce::Slider::rotarySliderFillColourId,juce::Colour(0xff8ba9ff)); addAndMakeVisible(sl);
+        globalAttachments[static_cast<size_t>(i)] = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(processor.parameters,globalIds[i],sl);
+    }
+    master.setSliderStyle(juce::Slider::LinearHorizontal); master.setTextBoxStyle(juce::Slider::TextBoxRight,false,55,20); master.setColour(juce::Slider::thumbColourId,juce::Colour(0xff55d6c2)); addAndMakeVisible(master);
+    masterAttachment = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(processor.parameters,"masterMix",master);
 }
+
 void FluxRackAudioProcessorEditor::paint(juce::Graphics& g)
 {
-    g.fillAll(juce::Colour(0xff101722)); g.setColour(juce::Colour(0xff1c2938)); g.fillRoundedRectangle(getLocalBounds().toFloat().reduced(14.0f), 14.0f);
-    g.setColour(juce::Colour(0xff55d6c2)); g.fillRoundedRectangle(28.0f, 27.0f, 5.0f, 46.0f, 2.5f);
-    g.setColour(juce::Colour(0xff26384a)); for(int i=0;i<7;++i) g.drawRoundedRectangle(26.0f+i*109.0f, 112.0f, 102.0f, 218.0f, 9.0f, 1.0f);
-    g.setColour(juce::Colour(0xff26384a)); g.drawRoundedRectangle(26.0f, 346.0f, 768.0f, 119.0f, 9.0f, 1.0f);
-    g.setColour(juce::Colour(0xff91a4b9)); g.setFont(12.0f); g.drawText("GLOBAL CONTROLS", 36, 350, 200, 20, juce::Justification::centredLeft); g.drawText("OUTPUT", 36, 484, 62, 20, juce::Justification::centredLeft);
+    g.fillAll(juce::Colour(0xff101722)); g.setColour(juce::Colour(0xff1c2938)); g.fillRoundedRectangle(getLocalBounds().toFloat().reduced(14.0f),14.0f);
+    g.setColour(juce::Colour(0xff55d6c2)); g.fillRoundedRectangle(28.0f,27.0f,5.0f,46.0f,2.5f);
+    g.setColour(juce::Colour(0xff26384a)); for(int i=0;i<8;++i) {const int x=26+(i%4)*216,y=102+(i/4)*194;g.drawRoundedRectangle(static_cast<float>(x),static_cast<float>(y),204.0f,184.0f,9.0f,1.0f);}
+    g.drawRoundedRectangle(26.0f,494.0f,848.0f,171.0f,9.0f,1.0f);
+    g.setColour(juce::Colour(0xff91a4b9));g.setFont(12.0f);g.drawText("GLOBAL CONTROLS",36,499,200,18,juce::Justification::centredLeft);g.drawText("OUTPUT",36,677,62,20,juce::Justification::centredLeft);
 }
+
 void FluxRackAudioProcessorEditor::resized()
 {
-    title.setBounds(44, 24, 250, 38); subtitle.setBounds(46, 60, 300, 22);
-    for(int i=0;i<7;++i) { const int x=26+i*109; names[static_cast<size_t>(i)].setBounds(x+5, 124, 92, 32); on[static_cast<size_t>(i)].setBounds(x+19, 164, 64, 24); mix[static_cast<size_t>(i)].setBounds(x+8, 198, 86, 112); const int ex=32+i*108; extraLabels[static_cast<size_t>(i)].setBounds(ex, 373, 96, 18); extra[static_cast<size_t>(i)].setBounds(ex+9, 391, 78, 68); }
-    master.setBounds(99, 480, 220, 28);
+    title.setBounds(44,24,250,38);subtitle.setBounds(46,60,300,22);
+    for(int i=0;i<8;++i) {
+        const int x=26+(i%4)*216,y=102+(i/4)*194;
+        effectNames[static_cast<size_t>(i)].setBounds(x+8,y+7,188,18);on[static_cast<size_t>(i)].setBounds(x+72,y+27,60,21);
+        for(int j=0;j<3;++j) {const int cx=x+7+j*64;effectLabels[static_cast<size_t>(i)][static_cast<size_t>(j)].setBounds(cx,y+52,60,15);effectSliders[static_cast<size_t>(i)][static_cast<size_t>(j)].setBounds(cx+2,y+66,56,91);}
+    }
+    for(int i=0;i<7;++i){const int x=34+i*118;globalLabels[static_cast<size_t>(i)].setBounds(x,521,104,16);globals[static_cast<size_t>(i)].setBounds(x+9,537,86,99);}
+    master.setBounds(99,674,230,28);
 }

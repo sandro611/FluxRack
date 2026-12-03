@@ -18,7 +18,7 @@ public:
     bool acceptsMidi() const override { return false; }
     bool producesMidi() const override { return false; }
     bool isMidiEffect() const override { return false; }
-    double getTailLengthSeconds() const override { return 8.0; }
+    double getTailLengthSeconds() const override { return 12.0; }
     int getNumPrograms() override { return 1; }
     int getCurrentProgram() override { return 0; }
     void setCurrentProgram(int) override {}
@@ -30,10 +30,11 @@ public:
     APVTS parameters;
     static APVTS::ParameterLayout createParameterLayout();
 private:
-    static constexpr int effectCount = 7;
+    static constexpr int effectCount = 8;
     std::array<std::array<std::vector<float>, 2>, effectCount> rings;
     std::array<int, effectCount> write{};
     std::array<std::array<float, 4>, 2> phaserState{};
+    std::array<float, 2> reverbFilter{};
     double sr = 44100.0;
     float read(const std::vector<float>&, float delaySamples) const noexcept;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(FluxRackAudioProcessor)

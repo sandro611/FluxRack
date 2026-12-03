@@ -10,6 +10,7 @@ public:
 private:
     FluxRackAudioProcessor& processor;
     juce::Slider master;
+    juce::TextButton randomizeButton;
     juce::Label title, subtitle;
     std::array<juce::ToggleButton, 8> on;
     std::array<juce::Label, 8> effectNames;

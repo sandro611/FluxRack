@@ -49,6 +49,32 @@ FluxRackAudioProcessorEditor::FluxRackAudioProcessorEditor(FluxRackAudioProcesso
     }
     master.setSliderStyle(juce::Slider::LinearHorizontal); master.setTextBoxStyle(juce::Slider::TextBoxRight,false,55,20); master.setColour(juce::Slider::thumbColourId,juce::Colour(0xff55d6c2)); addAndMakeVisible(master);
     masterAttachment = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(processor.parameters,"masterMix",master);
+    randomizeButton.setButtonText("RANDOMIZE ALL");
+    randomizeButton.setColour(juce::TextButton::buttonColourId,juce::Colour(0xff205c5b));
+    randomizeButton.setColour(juce::TextButton::textColourOffId,juce::Colour(0xffe9f2ff));
+    randomizeButton.onClick = [this] {
+        const juce::StringArray ids {
+            "masterMix",
+            "grainOn", "wet0", "grainPitch", "grainSize",
+            "phaserOn", "wet1", "phaserRate", "phaserDepth",
+            "runciterOn", "wet2", "drive", "ringAmount",
+            "delayOn", "wet3", "delayTime", "delayFeedback", "delaySync", "delayDivision",
+            "reverbOn", "wet4", "reverbDecay", "reverbDamp",
+            "flangerOn", "wet5", "flangerRate", "flangerDepth",
+            "modOn", "wet6", "modRate", "modDepth",
+            "echoOn", "wet7", "echoTime", "echoFeedback", "echoSync", "echoDivision",
+            "pitch", "grain", "rate", "depth", "time", "feedback", "tone"
+        };
+        auto& rng = juce::Random::getSystemRandom();
+        for (const auto& id : ids) {
+            if (auto* parameter = processor.parameters.getParameter(id)) {
+                parameter->beginChangeGesture();
+                parameter->setValueNotifyingHost(rng.nextFloat());
+                parameter->endChangeGesture();
+            }
+        }
+    };
+    addAndMakeVisible(randomizeButton);
 }
 
 void FluxRackAudioProcessorEditor::paint(juce::Graphics& g)
@@ -62,7 +88,7 @@ void FluxRackAudioProcessorEditor::paint(juce::Graphics& g)
 
 void FluxRackAudioProcessorEditor::resized()
 {
-    title.setBounds(44,24,250,38);subtitle.setBounds(46,60,300,22);
+    title.setBounds(44,24,250,38);subtitle.setBounds(46,60,300,22);randomizeButton.setBounds(680,29,188,34);
     for(int i=0;i<8;++i) {
         const int x=26+(i%4)*216,y=102+(i/4)*194;
         effectNames[static_cast<size_t>(i)].setBounds(x+8,y+7,188,18);on[static_cast<size_t>(i)].setBounds(x+72,y+27,60,21);

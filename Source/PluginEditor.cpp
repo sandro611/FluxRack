@@ -3,7 +3,6 @@
 namespace {
 const juce::StringArray fxNames { "GRAIN PITCH", "PHASER", "RUNCITER", "DELAY", "REVERB", "FLANGER", "MODULATION", "ECHO" };
 const juce::StringArray enableIds { "grainOn", "phaserOn", "runciterOn", "delayOn", "reverbOn", "flangerOn", "modOn", "echoOn" };
-const juce::StringArray wetIds { "wet0", "wet1", "wet2", "wet3", "wet4", "wet5", "wet6", "wet7" };
 const juce::StringArray localIds[8] = {
     { "wet0", "grainPitch", "grainSize" }, { "wet1", "phaserRate", "phaserDepth" },
     { "wet2", "drive", "ringAmount" }, { "wet3", "delayTime", "delayFeedback" },
@@ -35,6 +34,14 @@ FluxRackAudioProcessorEditor::FluxRackAudioProcessorEditor(FluxRackAudioProcesso
             effectAttachments[static_cast<size_t>(i)][static_cast<size_t>(j)] = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(processor.parameters,localIds[i][j],sl);
         }
     }
+    const juce::StringArray syncIds { "delaySync", "echoSync" };
+    const juce::StringArray divisionIds { "delayDivision", "echoDivision" };
+    for(int i=0;i<2;++i) {
+        auto& button=syncButtons[static_cast<size_t>(i)]; button.setButtonText("SYNC"); button.setColour(juce::ToggleButton::textColourId,juce::Colour(0xffd6e3f0)); button.setColour(juce::ToggleButton::tickColourId,juce::Colour(0xff55d6c2)); addAndMakeVisible(button);
+        syncDivisions[static_cast<size_t>(i)].setColour(juce::ComboBox::backgroundColourId,juce::Colour(0xff26384a)); syncDivisions[static_cast<size_t>(i)].setColour(juce::ComboBox::textColourId,juce::Colour(0xffe9f2ff)); syncDivisions[static_cast<size_t>(i)].setColour(juce::ComboBox::outlineColourId,juce::Colour(0xff43566b)); syncDivisions[static_cast<size_t>(i)].addItem("1/4",1); syncDivisions[static_cast<size_t>(i)].addItem("1/8",2); syncDivisions[static_cast<size_t>(i)].addItem("1/16",3); syncDivisions[static_cast<size_t>(i)].addItem("2/4",4); addAndMakeVisible(syncDivisions[static_cast<size_t>(i)]);
+        syncButtonAttachments[static_cast<size_t>(i)] = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(processor.parameters,syncIds[i],button);
+        syncDivisionAttachments[static_cast<size_t>(i)] = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment>(processor.parameters,divisionIds[i],syncDivisions[static_cast<size_t>(i)]);
+    }
     for(int i=0;i<7;++i) {
         auto& label=globalLabels[static_cast<size_t>(i)]; label.setText(globalNames[i],juce::dontSendNotification); label.setFont(juce::Font(juce::FontOptions(9.0f))); label.setJustificationType(juce::Justification::centred); label.setColour(juce::Label::textColourId,juce::Colour(0xff91a4b9)); addAndMakeVisible(label);
         auto& sl=globals[static_cast<size_t>(i)]; sl.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag); sl.setTextBoxStyle(juce::Slider::TextBoxBelow,false,65,18); sl.setColour(juce::Slider::rotarySliderFillColourId,juce::Colour(0xff8ba9ff)); addAndMakeVisible(sl);
@@ -61,6 +68,7 @@ void FluxRackAudioProcessorEditor::resized()
         effectNames[static_cast<size_t>(i)].setBounds(x+8,y+7,188,18);on[static_cast<size_t>(i)].setBounds(x+72,y+27,60,21);
         for(int j=0;j<3;++j) {const int cx=x+7+j*64;effectLabels[static_cast<size_t>(i)][static_cast<size_t>(j)].setBounds(cx,y+52,60,15);effectSliders[static_cast<size_t>(i)][static_cast<size_t>(j)].setBounds(cx+2,y+66,56,91);}
     }
+    for(int i=0;i<2;++i){const int fx=i==0?3:7;const int x=26+(fx%4)*216,y=102+(fx/4)*194;syncButtons[static_cast<size_t>(i)].setBounds(x+16,y+159,64,20);syncDivisions[static_cast<size_t>(i)].setBounds(x+88,y+159,100,20);}
     for(int i=0;i<7;++i){const int x=34+i*118;globalLabels[static_cast<size_t>(i)].setBounds(x,521,104,16);globals[static_cast<size_t>(i)].setBounds(x+9,537,86,99);}
     master.setBounds(99,674,230,28);
 }

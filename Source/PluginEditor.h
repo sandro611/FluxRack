@@ -20,6 +20,10 @@ private:
     std::array<juce::Slider, 7> globals;
     std::array<juce::Label, 7> globalLabels;
     std::array<std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment>, 7> globalAttachments;
+    std::array<juce::ToggleButton, 2> syncButtons;
+    std::array<juce::ComboBox, 2> syncDivisions;
+    std::array<std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment>, 2> syncButtonAttachments;
+    std::array<std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment>, 2> syncDivisionAttachments;
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> masterAttachment;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(FluxRackAudioProcessorEditor)
 };

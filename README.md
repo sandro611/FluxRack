@@ -1,6 +1,6 @@
 # FluxRack — x64 VST3 multi-effects
 
-FluxRack is an original JUCE-based serial multi-effects processor for Windows. It combines seven switchable modules in one stereo plugin: grain pitch, phaser, Runciter-style drive/ring modulation, delay, reverb, flanger, chorus-style modulation, and a separate stereo ping-pong echo. Each module has its own on/off switch, wet mix, and two effect-specific controls. Global controls provide shared pitch, grain, modulation, time, feedback, and tone adjustment, plus master output mix.
+FluxRack is an original JUCE-based serial multi-effects processor for Windows. It combines seven switchable modules in one stereo plugin: grain pitch, phaser, Runciter-style drive/ring modulation, delay, reverb, flanger, chorus-style modulation, and a separate stereo ping-pong echo. Delay and Echo include host-tempo sync with 1/4, 1/8, 1/16, and 2/4 note divisions. Each module has its own on/off switch, wet mix, and two effect-specific controls. Global controls provide shared pitch, grain, modulation, time, feedback, and tone adjustment, plus master output mix.
 
 ## Build on Windows
 

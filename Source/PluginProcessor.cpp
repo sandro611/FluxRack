@@ -35,6 +35,10 @@ FluxRackAudioProcessor::APVTS::ParameterLayout FluxRackAudioProcessor::createPar
                 juce::NormalisableRange<float>(spec.lo, spec.hi), spec.initial));
         }
     }
+    layout.add(std::make_unique<juce::AudioParameterBool>("delaySync", "Delay Sync", false));
+    layout.add(std::make_unique<juce::AudioParameterChoice>("delayDivision", "Delay Division", juce::StringArray { "1/4", "1/8", "1/16", "2/4" }, 0));
+    layout.add(std::make_unique<juce::AudioParameterBool>("echoSync", "Echo Sync", false));
+    layout.add(std::make_unique<juce::AudioParameterChoice>("echoDivision", "Echo Division", juce::StringArray { "1/4", "1/8", "1/16", "2/4" }, 0));
     layout.add(std::make_unique<juce::AudioParameterFloat>("pitch", "Global Pitch Offset", juce::NormalisableRange<float>(-12.0f, 12.0f, 0.01f), 7.0f));
     layout.add(std::make_unique<juce::AudioParameterFloat>("grain", "Global Grain Scale", juce::NormalisableRange<float>(30.0f, 250.0f, 1.0f), 90.0f));
     layout.add(std::make_unique<juce::AudioParameterFloat>("rate", "Global Mod Rate", juce::NormalisableRange<float>(0.05f, 8.0f, 0.01f), 0.3f));
@@ -54,7 +58,7 @@ bool FluxRackAudioProcessor::isBusesLayoutSupported(const BusesLayout& layouts) 
 void FluxRackAudioProcessor::prepareToPlay(double sampleRate, int)
 {
     sr = sampleRate;
-    const auto size = static_cast<size_t>(std::max(4096.0, sr * 3.0));
+    const auto size = static_cast<size_t>(std::max(4096.0, sr * 6.5));
     for (auto& effect : rings) for (auto& channel : effect) channel.assign(size, 0.0f);
     write.fill(0); for (auto& ch : phaserState) ch.fill(0.0f); reverbFilter.fill(0.0f);
 }
@@ -88,8 +92,21 @@ void FluxRackAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce
     }
     const float grainLen = local[0][1] * grainScale * static_cast<float>(sr) / 1000.0f;
     const float pitchRatio = std::pow(2.0f, (pitchOffset + local[0][0]) / 12.0f);
-    const float dlySamps = local[3][0] * timeScale * static_cast<float>(sr) / 1000.0f;
-    const float echoSamps = local[7][0] * timeScale * static_cast<float>(sr) / 1000.0f;
+    double hostBpm = 120.0;
+    if (auto* playHead = getPlayHead()) {
+        if (const auto position = playHead->getPosition()) {
+            if (const auto bpm = position->getBpm()) hostBpm = juce::jlimit(20.0, 400.0, *bpm);
+        }
+    }
+    const std::array<float, 4> beatFractions { 1.0f, 0.5f, 0.25f, 2.0f };
+    const int delayDivision = juce::jlimit(0, 3, static_cast<int>(std::round(val("delayDivision"))));
+    const int echoDivision = juce::jlimit(0, 3, static_cast<int>(std::round(val("echoDivision"))));
+    const float dlySamps = val("delaySync") > 0.5f
+        ? static_cast<float>(60.0 * sr / hostBpm) * beatFractions[static_cast<size_t>(delayDivision)]
+        : local[3][0] * timeScale * static_cast<float>(sr) / 1000.0f;
+    const float echoSamps = val("echoSync") > 0.5f
+        ? static_cast<float>(60.0 * sr / hostBpm) * beatFractions[static_cast<size_t>(echoDivision)]
+        : local[7][0] * timeScale * static_cast<float>(sr) / 1000.0f;
     for (int s=0;s<n;++s) {
         const int w=write[0];
         const float phaserPhase=static_cast<float>(w)*local[1][0]*globalRate/static_cast<float>(sr)*juce::MathConstants<float>::twoPi;
